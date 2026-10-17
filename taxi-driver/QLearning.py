@@ -4,6 +4,7 @@ from numpy import savetxt
 import sys
 import os
 import matplotlib.pyplot as plt
+import pandas as pd
 
 class QLearning:
 
@@ -22,9 +23,16 @@ class QLearning:
         if rv < self.epsilon:
             return self.env.action_space.sample() # Explore action space
         return np.argmax(self.q_table[state]) # Exploit learned values
+ 
+    # def select_action(self, state):
+    #     return self.env.action_space.sample() # Explore action space
 
-    def train(self, filename, plotFile):
-        actions_per_episode = []
+    # def select_action(self, state):
+    # return np.argmax(self.q_table[state]) # Exploit learned values
+
+    def train(self, filename, plotFile, trainingDataFile):
+        actions_per_episode = [] # gaurda o número de açoes por episódio
+        reward_per_episode = [] # guarda recompensa acumulada por episódio
         for i in range(1, self.episodes + 1):
             (state, _) = self.env.reset()
             rewards = 0
@@ -47,16 +55,29 @@ class QLearning:
                 rewards += reward
 
             actions_per_episode.append(actions)
+            reward_per_episode.append(rewards)
+
             if i % 100 == 0:
                 sys.stdout.write("Episodes: " + str(i) + '\r')
                 sys.stdout.flush()
-
+ 
             if self.epsilon > self.epsilon_min:
                 self.epsilon = self.epsilon*self.epsilon_dec
 
         os.makedirs(os.path.dirname(filename) or '.', exist_ok=True)
         savetxt(filename, self.q_table, delimiter=',')
+
         if (plotFile is not None): self.plotactions(plotFile, actions_per_episode)
+
+        if (trainingDataFile is not None):
+            training_data = pd.DataFrame({
+                "episode": range(1, self.episodes + 1),
+                "actions": actions_per_episode,
+                "reward": reward_per_episode
+            })
+
+        os.makedirs(os.path.dirname(trainingDataFile) or '.', exist_ok=True)
+        training_data.to_csv(trainingDataFile, index=False)
 
         return self.q_table
 
